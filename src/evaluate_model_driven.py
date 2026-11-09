@@ -1,9 +1,14 @@
+import os
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from dataset import load_dataset, split_simulations
 import model_driven_exact as exact
 import model_driven_approx as approx
+from dataset import load_dataset, split_simulations
+from config import TRAIN_FRAC, VAL_FRAC, TAG, SEED
+from results import save_row
 
 EXAMPLE = 28
 
@@ -84,15 +89,17 @@ def plot_prediction(sim, exact_A, exact_B, approx_A, approx_B):
     axes[3].grid(True, alpha = 0.3)
 
     plt.tight_layout()
-    plt.show()
+    os.makedirs('figures', exist_ok = True)
+    plt.savefig(f'figures/model_driven_{TAG}.png', dpi = 150, bbox_inches = 'tight')
+    plt.close()
 
 if __name__ == '__main__':
     sims = load_dataset('data/dataset.csv')
 
-    _, _, test = split_simulations(sims) # Splitta in 3 set
+    _, _, test = split_simulations(sims, TRAIN_FRAC, VAL_FRAC) # Splitta in 3 set
 
-    alpha = np.load('model/alpha.npy') # Carica gli alpha migliori
-    beta = np.load('model/beta.npy') # Carica i beta migliori
+    alpha = np.load(f'model/alpha_{TAG}.npy') # Carica gli alpha migliori
+    beta = np.load(f'model/beta_{TAG}.npy') # Carica i beta migliori
 
     true_A = np.array([s['T_A'].values for s in test])
     true_B = np.array([s['T_B'].values for s in test])
@@ -107,5 +114,6 @@ if __name__ == '__main__':
                                   ('model-driven approximate', approx_A, approx_B)]:
         scores = metrics(true_A, true_B, pred_A, pred_B)    
         print(f'{label:28s}' + ''.join(f'{scores[c]:10.4f}' for c in columns))
+        save_row(TAG, SEED, label, scores['MSE'], scores['MAE'], scores['RMSE'], scores['R2'], len(test[0]))
     
     plot_prediction(test[EXAMPLE], exact_A[EXAMPLE], exact_B[EXAMPLE], approx_A[EXAMPLE], approx_B[EXAMPLE])
