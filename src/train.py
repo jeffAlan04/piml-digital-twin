@@ -3,12 +3,13 @@ import tensorflow as tf
 import numpy as np
 from dataset import load_dataset, split_simulations, compute_stats, normalize_simulations, make_sliding_windows, map_XY
 from model import SeqGen
+from config import TRAIN_FRAC, VAL_FRAC, RUN, SEED
 
 # Crea la cartella per salvare le statistiche
 os.makedirs('model', exist_ok = True)
 
-np.random.seed(42)
-tf.random.set_seed(42)
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
 
 # Hyperparameters
 num_layers = 4 
@@ -25,7 +26,7 @@ learning_rate = 0.001
 simulations = load_dataset('data/dataset.csv')
 
 # Splitta il dataset
-train_sims, val_sims, test_sims = split_simulations(simulations)
+train_sims, val_sims, test_sims = split_simulations(simulations, TRAIN_FRAC, VAL_FRAC)
 
 # Trova mean e std del training set
 mean, std = compute_stats(train_sims)
@@ -73,7 +74,7 @@ early_stopping = tf.keras.callbacks.EarlyStopping(
 
 # Salva il modello solo quando la val_loss migliora
 model_checkpoint = tf.keras.callbacks.ModelCheckpoint(
-    filepath = 'model/best_model.keras',
+    filepath = f'model/best_model_{RUN}.keras', # Ogni configurazione salva il suo
     monitor = 'val_loss',
     save_best_only = True
 )
@@ -87,11 +88,12 @@ model.fit(
     callbacks = [early_stopping, model_checkpoint], 
     validation_data = (X_val, Y_val)
     )
+print(f'Model parameters: {model.count_params()}')
 
 # Salva mean e std
-np.savez('model/norm_stats.npz', mean = mean, std = std)
+np.savez(f'model/norm_stats_{RUN}.npz', mean = mean, std = std) # Ogni configurazione salva le sue
 print(f"Statistiche salvate: mean = {mean:.4f}, std = {std:.4f}")
 
-# Valutazione finale sul test set 
+# Errore a un passo sulle variazione normalizzate sul test set 
 test_loss = model.evaluate(X_test, Y_test)
 print(f"Test Loss (MSE): = {test_loss:.6f}")
