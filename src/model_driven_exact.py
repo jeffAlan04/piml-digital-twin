@@ -1,9 +1,9 @@
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
 from scipy.optimize import least_squares
-from dataset import split_simulations
+from dataset import load_dataset, split_simulations
+from config import TRAIN_FRAC, VAL_FRAC, TAG, IS_REFERENCE
 
 BETA_NAMES = [f'beta{i}' for i in range(1, 10)] + ['T_out']
 
@@ -223,10 +223,8 @@ def plot_simulation(sim, beta, title = ''):
 """
 
 if __name__ == '__main__':
-    dataset = pd.read_csv('data/dataset.csv') # Carica le simulazioni
-    sims = [g.reset_index(drop = True) for _, g in dataset.groupby('simulation_id')] 
-
-    train, val , test = split_simulations(sims)
+    sims = load_dataset('data/dataset.csv') # Carica le simulazioni
+    train, val, test = split_simulations(sims, TRAIN_FRAC, VAL_FRAC)
 
     fit_set = [pd.concat([t, v], ignore_index = True)
                for t, v in zip(train, val)]
@@ -245,40 +243,38 @@ if __name__ == '__main__':
     for name, guessed, estimated, true in zip(BETA_NAMES, beta_guess, beta_estimated, BETA_TRUE):
         print(f'{name:8s}{guessed:12.5g}{estimated:12.5g}{true:11.5g}')
 
-    np.save('model/beta.npy', beta_estimated)
+    np.save(f'model/beta_{TAG}.npy', beta_estimated)
 
-    fit_portions = [s.iloc[:12 * 60 + 1] for s in fit_set]
+    if IS_REFERENCE:
+        fit_portions = [s.iloc[:12 * 60 + 1] for s in fit_set]
 
-    rng = np.random.default_rng(1)
-    print(f'\n{"Perturbation":>16s}{"Failures":>12s}{"Worst MAE":>15s}')
+        reference_estimated, reference = fit_beta(fit_portions, beta_guess, verbose = 0)
+        reference_mae = np.abs(reference.fun).mean()
 
-    reference_estimated, reference = fit_beta(fit_portions, beta_guess, verbose = 0)
-    reference_mae = np.abs(reference.fun).mean()
+        print(f'{"perturbation":>14s}{"best MAE":>11s}{"worst MAE":>11s}'f'{"worst drift":>13s}{"parameter":>12s}')
 
-    print(f'{"perturbation":>14s}{"best MAE":>11s}{"worst MAE":>11s}'f'{"worst drift":>13s}{"parameter":>12s}')
+        rng = np.random.default_rng(1)
 
-    rng = np.random.default_rng(1)
+        for k in [1.5, 2.0, 3.0, 5.0]:
+            best_mae, worst_mae = np.inf, 0.0
+            worst_drift, worst_name = 0.0, ''
 
-    for k in [1.5, 2.0, 3.0, 5.0]:
-        best_mae, worst_mae = np.inf, 0.0
-        worst_drift, worst_name = 0.0, ''
+            for attempt in range(3):
+                perturbed = beta_guess * np.exp(rng.uniform(-np.log(k), np.log(k), 10))
+                perturbed[6] = BETA7
+                perturbed = np.clip(perturbed, BETA_LOWER, BETA_UPPER)
 
-        for attempt in range(3):
-            perturbed = beta_guess * np.exp(rng.uniform(-np.log(k), np.log(k), 10))
-            perturbed[6] = BETA7
-            perturbed = np.clip(perturbed, BETA_LOWER, BETA_UPPER)
+                estimated, res = fit_beta(fit_portions, perturbed, verbose = 0)
+                mae = np.abs(res.fun).mean()
+                best_mae = min(best_mae, mae)
+                worst_mae = max(worst_mae, mae)
 
-            estimated, res = fit_beta(fit_portions, perturbed, verbose = 0)
-            mae = np.abs(res.fun).mean()
-            best_mae = min(best_mae, mae)
-            worst_mae = max(worst_mae, mae)
+                drift = np.abs(estimated - reference_estimated) / np.abs(reference_estimated)
+                if drift.max() > worst_drift:
+                    worst_drift = drift.max()
+                    worst_name = BETA_NAMES[int(np.argmax(drift))]
 
-            drift = np.abs(estimated - reference_estimated) / np.abs(reference_estimated)
-            if drift.max() > worst_drift:
-                worst_drift = drift.max()
-                worst_name = BETA_NAMES[int(np.argmax(drift))]
-
-        print(f'{f"{k}x":>14s}{best_mae:11.4f}{worst_mae:11.4f}'f'{worst_drift:12.1%}{worst_name:>12s}')
+            print(f'{f"{k}x":>14s}{best_mae:11.4f}{worst_mae:11.4f}'f'{worst_drift:12.1%}{worst_name:>12s}')
 
     # plot_simulation(train[0], beta_estimated, 'Parametri stimati vs misure')
 
