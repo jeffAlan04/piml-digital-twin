@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.integrate import solve_ivp
-from room_simulator import deriv, get_heater_ref, get_cooler_power
+from room_simulator import deriv
 
 
 def generate_random_actions(duration, dt = 60, min_steps = 30, max_steps = 180, rng = None):
@@ -35,7 +35,7 @@ def run_simulation(actions, duration, T_A_initial, T_B_initial, dt = 60):
 
     return sol
 
-def sample_on_grid(sol, actions, dt = 60, sigma = 0.1, rng = None):
+def sample_on_grid(sol, actions, duration, dt = 60, sigma = 0.1, rng = None):
     rng = rng if rng is not None else np.random.default_rng()
     t_grid = sol.t
 
