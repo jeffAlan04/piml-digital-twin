@@ -6,15 +6,15 @@ import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
 
 #Parametri fisici
-alpha1 = 0.001 # Quanto velocemente A reagisce ai cambiamenti
-alpha2 = 0.1 # Coefficiente di scambio termico tra la stanza A e l'esterno
-alpha3 = 0.1 # Scambio termico tra le due stanze
-alpha4 = 0.002 # Quanto velocemente B reagisce ai cambiamenti
-alpha5 = 0.1 # Coefficiente di scambio termico tra la stanza B e l'esterno
-alpha6 = 0.001 # Velocita' di riscaldamento degli heater
-alpha7 = 1.0 # Potenza massima heater A
-alpha8 = 0.5 # Potenza massima heater B
-alpha9 = 0.1 # Efficienza del cooler
+beta1 = 0.001 # Quanto velocemente A reagisce ai cambiamenti
+beta2 = 0.1 # Coefficiente di scambio termico tra la stanza A e l'esterno
+beta3 = 0.1 # Scambio termico tra le due stanze
+beta4 = 0.002 # Quanto velocemente B reagisce ai cambiamenti
+beta5 = 0.1 # Coefficiente di scambio termico tra la stanza B e l'esterno
+beta6 = 0.001 # Velocita' di riscaldamento degli heater
+beta7 = 1.0 # Potenza massima heater A
+beta8 = 0.5 # Potenza massima heater B
+beta9 = 0.1 # Efficienza del cooler
 T_out = 15  # Temperatura esterna
 H_max = 1.0  # Potenza massima del riscaldatore
 sigma = 0.1
@@ -30,7 +30,7 @@ def get_cooler_power(t, actions):
         else:
             break
 
-    return alpha9 * current_power
+    return beta9 * current_power
 
 def get_heater_ref(t, actions):
     # Dato un tempo t, verifica se heater e' accesso o spento
@@ -54,10 +54,10 @@ def deriv(t, y, actions):
     heater_ref = get_heater_ref(t, actions) # 1 o 0
     C = get_cooler_power(t, actions) # Potenza del cooler al tempo t
     
-    dTdt_A = alpha1 * (alpha2 * (T_out - T_A) + H_A - C + alpha3 * (T_B - T_A)) # Differenza di temperatura al secondo in questo istante nella stanza A
-    dTdt_B = alpha4 * (alpha5 * (T_out - T_B) + H_B + alpha3 * (T_A - T_B)) # Differenza di temperatura al secondo in questo istante nella stanza B
-    dHdt_A = alpha6 *  (alpha7 * heater_ref - H_A) # Inerzia di heater A
-    dHdt_B = alpha6 *  (alpha8 * heater_ref - H_B) # Inerzia di heater B
+    dTdt_A = beta1 * (beta2 * (T_out - T_A) + H_A - C + beta3 * (T_B - T_A)) # Differenza di temperatura al secondo in questo istante nella stanza A
+    dTdt_B = beta4 * (beta5 * (T_out - T_B) + H_B + beta3 * (T_A - T_B)) # Differenza di temperatura al secondo in questo istante nella stanza B
+    dHdt_A = beta6 *  (beta7 * heater_ref - H_A) # Inerzia di heater A
+    dHdt_B = beta6 *  (beta8 * heater_ref - H_B) # Inerzia di heater B
 
     return [dTdt_A, dTdt_B, dHdt_A, dHdt_B]
 
@@ -113,7 +113,7 @@ if __name__ == '__main__':
         idx = np.argmin(np.abs(times - step))
         hour_stamp = step / 3600
         heater = "ON" if get_heater_ref(step, actions) > 0 else "OFF"
-        cooler_val = get_cooler_power(step, actions) / alpha9
+        cooler_val = get_cooler_power(step, actions) / beta9
         print(f"{hour_stamp:5.1f}h | {temp_A[idx]:9.4f} C | {measured_A_temp[idx]:9.4f} C | {temp_B[idx]:9.4f} C | {measured_B_temp[idx]:9.4f} C  | {heater:>12} | {cooler_val:>8.0f}/9")
 
     print(f"Final real temperature: A = {temp_A[-1]:.4f} C, B = {temp_B[-1]:.4f} C")
@@ -134,7 +134,7 @@ if __name__ == '__main__':
     # Attuatori 
     ax2 = ax1.twinx()
     ax2.fill_between(hour, 0, heater_state, alpha=0.15, color='orange', label='Heater')
-    cooler_setpoint = cooler_state / alpha9
+    cooler_setpoint = cooler_state / beta9
     ax2.fill_between(hour, 0, -cooler_setpoint, alpha=0.15, color='cyan', label='Cooler')
     ax2.set_ylabel('Power')
     ax1.tick_params(axis='y')
