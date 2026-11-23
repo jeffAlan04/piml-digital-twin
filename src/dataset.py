@@ -1,9 +1,10 @@
 import numpy as np
 import pandas as pd
+from config import DATASET_PATH
 
 # Carica il CSV e restituisce una lista di dataframe
-def load_dataset(csv_path = 'data/dataset.csv'):
-    df = pd.read_csv(csv_path)
+def load_dataset():
+    df = pd.read_csv(DATASET_PATH)
     
     simulations = []
     for sim_id, group in df.groupby('simulation_id'):
