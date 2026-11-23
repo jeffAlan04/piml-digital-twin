@@ -3,7 +3,7 @@ import pandas as pd
 from scipy.integrate import solve_ivp
 from scipy.optimize import least_squares
 from dataset import load_dataset, split_simulations
-from config import TRAIN_FRAC, VAL_FRAC, TAG, IS_REFERENCE
+from config import TRAIN_FRAC, VAL_FRAC, TAG, PREFIX, IS_REFERENCE
 
 BETA_NAMES = [f'beta{i}' for i in range(1, 10)] + ['T_out']
 
@@ -172,58 +172,9 @@ def fit_beta(sims, beta_guess, max_step = 300.0, verbose = 1):
         verbose = verbose,
     )
     return rebuild_beta(result.x), result
-"""
-def plot_simulation(sim, beta, title = ''):
-    sol = simulate(sim, beta)
-    hours = sim['timestamp'].values / 3600
-
-    fig, axes = plt.subplots(6, 1, figsize = (12, 12), sharex = True, gridspec_kw = {'height_ratios': [2, 2, 2, 2, 1, 1]})
-
-    axes[0].plot(hours, sim['T_A'].values, 'b-', linewidth=1.5, label='Real')
-    axes[0].set_ylabel('Temperature (°C)')
-    axes[0].set_title('Sensor A Measured')
-    axes[0].legend()
-    axes[0].grid(True, alpha=0.3)
-
-    axes[1].plot(hours, sol.y[0], 'r-', linewidth=1.5, label='Predicted')
-    axes[1].set_ylabel('Temperature (°C)')
-    axes[1].set_title('Sensor A Predicted')
-    axes[1].legend()
-    axes[1].grid(True, alpha=0.3)
-
-    axes[2].plot(hours, sim['T_B'].values, 'b-', linewidth=1.5, label='Real')
-    axes[2].set_ylabel('Temperature (°C)')
-    axes[2].set_title('Sensor B Measured')
-    axes[2].legend()
-    axes[2].grid(True, alpha=0.3)
-
-    axes[3].plot(hours, sol.y[1], 'r-', linewidth=1.5, label='Predicted')
-    axes[3].set_ylabel('Temperature (°C)')
-    axes[3].set_title('Sensor B Predicted')
-    axes[3].legend()
-    axes[3].grid(True, alpha=0.3)
-
-    axes[4].step(hours, sim['heater_state'], 'r-', linewidth=1.5, where='post')
-    axes[4].set_ylabel('On/Off')
-    axes[4].set_title('Heater')
-    axes[4].set_yticks([0, 1])
-    axes[4].grid(True, alpha=0.3)
-
-    axes[5].step(hours, sim['cooler_level'], 'b-', linewidth=1.5, where='post')
-    axes[5].set_ylim(-0.5, 9.5)
-    axes[5].set_yticks(range(0, 10, 3))
-    axes[5].set_ylabel('Level')
-    axes[5].set_title('Cooler')
-    axes[5].set_xlabel('Hours')
-    axes[5].grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    plt.show()
-    return sol
-"""
 
 if __name__ == '__main__':
-    sims = load_dataset('data/dataset.csv') # Carica le simulazioni
+    sims = load_dataset() # Carica le simulazioni
     train, val, test = split_simulations(sims, TRAIN_FRAC, VAL_FRAC)
 
     fit_set = [pd.concat([t, v], ignore_index = True)
@@ -243,7 +194,7 @@ if __name__ == '__main__':
     for name, guessed, estimated, true in zip(BETA_NAMES, beta_guess, beta_estimated, BETA_TRUE):
         print(f'{name:8s}{guessed:12.5g}{estimated:12.5g}{true:11.5g}')
 
-    np.save(f'model/beta_{TAG}.npy', beta_estimated)
+    np.save(f'model/beta_{PREFIX}.npy', beta_estimated)
 
     if IS_REFERENCE:
         fit_portions = [s.iloc[:12 * 60 + 1] for s in fit_set]
