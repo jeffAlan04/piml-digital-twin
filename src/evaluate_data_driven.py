@@ -6,7 +6,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from dataset import load_dataset, split_simulations
 from model import SeqGen
-from config import TRAIN_FRAC, VAL_FRAC, TAG, PREFIX, SEED, FIGURES_DIR
+from config import TRAIN_FRAC, VAL_FRAC, TAG, PREFIX, SEED, FIGURES_DIR, RUN, SERIES_DIR
 from results import save_row
 
 EXAMPLE = 28
@@ -89,6 +89,13 @@ print(f"MSE {mse:.4f}  MAE {mae:.4f} °C  RMSE {rmse:.4f} °C  R2 {r2:.4f}")
 save_row(TAG, SEED, 'data_driven', mse, mae, rmse, r2, length)
 
 hours = test_sims[example]['timestamp'].values[:length] / 3600
+
+os.makedirs(SERIES_DIR, exist_ok = True)
+np.savez(f'{SERIES_DIR}/data_driven_{RUN}.npz', 
+         hours = hours,
+         real_A = real_A[example], real_B = real_B[example],
+         pred_A = preds_A[example], pred_B = preds_B[example],
+         heater = heater[example], cooler = cooler[example] * 9)
 
 fig, axes = plt.subplots(4, 1, figsize=(12, 12), sharex=True)
 
