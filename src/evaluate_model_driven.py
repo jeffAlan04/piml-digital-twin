@@ -6,7 +6,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import model_driven_approx as approx
 from dataset import load_dataset, split_simulations
-from config import TRAIN_FRAC, VAL_FRAC, TAG, PREFIX, SEED, FIGURES_DIR
+from config import TRAIN_FRAC, VAL_FRAC, TAG, PREFIX, SEED, FIGURES_DIR, SERIES_DIR
 from results import save_row
 
 EXAMPLE = 28
@@ -103,5 +103,15 @@ if __name__ == '__main__':
     print(f'{"model-driven approximate":28s}' + ''.join(f'{scores[c]:10.4f}' for c in columns))
 
     save_row(TAG, SEED, 'model-driven approximate', scores['MSE'], scores['MAE'], scores['RMSE'], scores['R2'], len(test[0]))
+
+    # Serie della simulazione di esempio, per la figura di confronto fra i tre modelli
+    example_sim = test[EXAMPLE]
+    os.makedirs(SERIES_DIR, exist_ok = True)
+    np.savez(f'{SERIES_DIR}/model_driven_{PREFIX}.npz',
+             hours = example_sim['timestamp'].values / 3600,
+             real_A = example_sim['T_A'].values, real_B = example_sim['T_B'].values,
+             pred_A = approx_A[EXAMPLE], pred_B = approx_B[EXAMPLE],
+             heater = example_sim['heater_state'].values,
+             cooler = example_sim['cooler_level'].values)
     
     plot_prediction(test[EXAMPLE], approx_A[EXAMPLE], approx_B[EXAMPLE])
