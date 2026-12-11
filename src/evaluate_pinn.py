@@ -7,7 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from dataset import load_dataset, split_simulations
 from model import SeqGen
-from config import TRAIN_FRAC, VAL_FRAC, TAG, SEED, PINN_RUN, LAMBDA_PHYSICS, FIGURES_DIR
+from config import TRAIN_FRAC, VAL_FRAC, TAG, SEED, PINN_RUN, LAMBDA_PHYSICS, FIGURES_DIR, RUN, SERIES_DIR
 from results import save_row
 
 EXAMPLE = 28
@@ -92,6 +92,14 @@ save_row(TAG, SEED, f'pinn lambda={LAMBDA_PHYSICS:g}', mse, mae, rmse, r2, lengt
 
 hours = test_sims[example]['timestamp'].values[:length] / 3600
 
+os.makedirs(SERIES_DIR, exist_ok = True)
+np.savez(f'{SERIES_DIR}/physics_informed_{RUN}.npz', 
+         hours = hours,
+         real_A = real_A[example], real_B = real_B[example],
+         pred_A = preds_A[example], pred_B = preds_B[example],
+         heater = heater[example], cooler = cooler[example] * 9)
+
+
 fig, axes = plt.subplots(4, 1, figsize=(12, 12), sharex=True)
 
 axes[0].plot(hours, real_A[example], 'b-', linewidth=1.5, label='Real')
@@ -124,5 +132,5 @@ axes[3].grid(True, alpha=0.3)
 
 plt.tight_layout()
 os.makedirs(FIGURES_DIR, exist_ok = True)
-plt.savefig(f'{FIGURES_DIR}/pinn_{PINN_RUN}.png', dpi = 150, bbox_inches = 'tight')
+plt.savefig(f'{FIGURES_DIR}/pinn_{RUN}.png', dpi = 150, bbox_inches = 'tight')
 plt.close()
