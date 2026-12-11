@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from config import DATASET_PATH
+from config import DATASET_PATH, SITUATIONS_SPLIT
 
 # Carica il CSV e restituisce una lista di dataframe
 def load_dataset():
@@ -12,18 +12,34 @@ def load_dataset():
 
     return simulations
 
+# Confini dello splitting nella suddivisione ordinaria
+def ordinary_bounds(n, train_ratio, val_ratio):
+    n_train = int(n * train_ratio)
+    n_val = int(n * val_ratio)
+
+    return 0, n_train, n_train + n_val, n
+
+def situation_bounds(n, train_ratio, val_ratio):
+    half = n // 2
+
+    learning = round(half * (train_ratio + val_ratio))
+    n_val = round(half * val_ratio)
+    test_length = round(half * (1.0 - train_ratio - val_ratio))
+
+    return half - learning, half - n_val, half, half + test_length
+
 # Divisione delle simulazioni in train, validation e test set
 def split_simulations(simulations, train_ratio = 0.7, val_ratio = 0.15):
+    bounds = situation_bounds if SITUATIONS_SPLIT else ordinary_bounds
+    print('Split: situations' if SITUATIONS_SPLIT else 'Split: ordinary')
     train_set, val_set, test_set = [], [], []
 
     for sim in simulations:
-        n = len(sim)
-        n_train = int(n * train_ratio)
-        n_val = int(n * val_ratio)
+        training_start, validation_start, test_start, test_end = bounds(len(sim), train_ratio, val_ratio)
 
-        train_set.append(sim.iloc[:n_train].reset_index(drop = True))
-        val_set.append(sim.iloc[n_train:n_train + n_val].reset_index(drop = True))
-        test_set.append(sim.iloc[n_train + n_val:].reset_index(drop = True))
+        train_set.append(sim.iloc[training_start : validation_start].reset_index(drop = True))
+        val_set.append(sim.iloc[validation_start : test_start].reset_index(drop = True))
+        test_set.append(sim.iloc[test_start : test_end].reset_index(drop = True))
 
     return train_set, val_set, test_set
 
@@ -110,8 +126,6 @@ def map_XY(windows, prediction_steps):
     Y = np.array(Y_list)
 
     return X,Y
-
-
 
 if __name__ == '__main__':
     # Caricamento
