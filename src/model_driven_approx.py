@@ -166,12 +166,23 @@ def residuals_adjustable(adjustable_values, sims, max_step = 60.0):
     return residuals(rebuild_alpha(adjustable_values), sims, max_step)
 
 def fit_alpha(sims, alpha_guess, max_step = 300.0, verbose = 1):
+    lower = ALPHA_LOWER[ADJUSTABLE]
+    upper = ALPHA_UPPER[ADJUSTABLE]
+
+    start = np.clip(alpha_guess[ADJUSTABLE], lower, upper)
+
+    outside = [ALPHA_NAMES[index] for position, index in enumerate(ADJUSTABLE)
+               if alpha_guess[index] != start[position]]
+
+    if outside:
+        print(f'Initial guess outside bounds, clipped: {", ".join(outside)}')
+
     result = least_squares(
         residuals_adjustable, # Funzione che misura l'errore
-        alpha_guess[ADJUSTABLE], # Nove valori del guess iniziale
+        start, # Nove valori del guess iniziale
         args = (sims, max_step), # Argomenti passati alla funzione: porzioni da usare e passo con cui integrare
-        bounds = (ALPHA_LOWER[ADJUSTABLE], ALPHA_UPPER[ADJUSTABLE]), # Limiti
-        x_scale = np.abs(alpha_guess[ADJUSTABLE]), 
+        bounds = (lower, upper), # Limiti
+        x_scale = np.abs(start), 
         verbose = verbose,
     )
     return rebuild_alpha(result.x), result
