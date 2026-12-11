@@ -2,3 +2,14 @@
 __pycache__/
 data/
 model/
+results_split/
+results_split_2/
+results_seeds/
+figures/
+figures_split/
+figures_split_2/
+figures_seeds/
+figures_comparison/
+figures_situations/
+series/
+results_situations/
