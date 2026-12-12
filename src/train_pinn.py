@@ -5,7 +5,7 @@ import os
 import tensorflow as tf
 import numpy as np
 from dataset import load_dataset, split_simulations, compute_stats, normalize_simulations, make_sliding_windows, map_XY
-from collocation import build_collocation_from_data
+from physics_target import build_physics_target
 from model import SeqGen
 from config import TRAIN_FRAC, VAL_FRAC, DATASET_PATH, PREFIX, PINN_RUN, SEED, LAMBDA_PHYSICS, PHYSICS_MODEL
 
@@ -44,14 +44,14 @@ X_val, Y_val = map_XY(make_sliding_windows(val_norm, window_size), prediction_st
 exact = (PHYSICS_MODEL == 'exact')
 params = np.load(f'model/{"beta" if exact else "alpha"}_{PREFIX}.npy')
 
-X_physics, Y_physics = build_collocation_from_data(X_data, params, prediction_steps, mean, std, exact)
+X_physics, Y_physics = build_physics_target(X_data, params, prediction_steps, mean, std, exact)
 
 X_train = np.concatenate([X_data, X_physics])
 Y_train = np.concatenate([Y_data, Y_physics])
 weights = np.concatenate([np.ones(len(X_data)), np.full(len(X_physics), LAMBDA_PHYSICS)]).astype(np.float32)
 weights = np.repeat(weights[:, None], 2, axis = 1)
 
-print(f'Data rows: {len(X_data)}, collocation rows: {len(X_physics)}', flush = True)
+print(f'Data rows: {len(X_data)}, physics rows: {len(X_physics)}', flush = True)
 print(f'Target RMS: data {np.sqrt(np.mean(Y_data ** 2)):.4f}, physics {np.sqrt(np.mean(Y_physics ** 2)):.4f}', flush = True)
 
 # Creazione del modello
